@@ -1,0 +1,15 @@
+let editId=null, props=[];
+async function api(url,opt){const r=await fetch(url,opt);if(r.status===401){location.reload();return null}return r;}
+async function login(){const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.querySelector("#pass").value})});if(r.ok){document.querySelector("#login").classList.add("hidden");document.querySelector("#panel").classList.remove("hidden");load()}else document.querySelector("#err").textContent="رمز عبور نادرست است."}
+async function init(){const r=await fetch("/api/me");const x=await r.json();if(x.admin){loginView(false);load()}}
+function loginView(show){document.querySelector("#login").classList.toggle("hidden",!show);document.querySelector("#panel").classList.toggle("hidden",show)}
+async function load(){props=await (await api("/api/properties")).json();document.querySelector("#list").innerHTML=props.length?props.map(p=>`<div class="admin-item glass"><div><b>${esc(p.title)}</b><p>${esc(p.deal)} · ${esc(p.type)} · ${esc(p.location||"")}</p></div><div><button onclick="edit(${p.id})">ویرایش</button><button class="danger" onclick="del(${p.id})">حذف</button></div></div>`).join(""):"<p>هنوز ملکی ثبت نشده.</p>";const v=await (await api("/api/visits")).json();document.querySelector("#visits").innerHTML=v.length?v.map(x=>`<div class="admin-item glass"><div><b>${esc(x.name)}</b><p>${esc(x.phone)} · ${esc(x.message)}</p></div><small>${new Date(x.createdAt).toLocaleString("fa-IR")}</small></div>`).join(""):"<p>درخواستی وجود ندارد.</p>"}
+function openForm(p={}){editId=p.id||null;document.querySelector("#formWrap").classList.remove("hidden");["title","price","area","rooms","location","image","description"].forEach(k=>document.querySelector("#"+k).value=p[k]||"");document.querySelector("#fType").value=p.type||"آپارتمان";document.querySelector("#fDeal").value=p.deal||"فروش"}
+function edit(id){openForm(props.find(p=>p.id===id))}
+async function save(){const data={title:g("title"),type:g("fType"),deal:g("fDeal"),price:g("price"),area:g("area"),rooms:g("rooms"),location:g("location"),image:g("image"),description:g("description")};const r=await api(editId?"/api/properties/"+editId:"/api/properties",{method:editId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});if(r&&r.ok){cancel();load()}}
+async function del(id){if(!confirm("این ملک حذف شود؟"))return;await api("/api/properties/"+id,{method:"DELETE"});load()}
+async function logout(){await fetch("/api/logout",{method:"POST"});location.reload()}
+function cancel(){document.querySelector("#formWrap").classList.add("hidden");editId=null}
+function g(id){return document.querySelector("#"+id).value}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
+init();
